@@ -1,0 +1,17 @@
+Actual Class,Predicted Class,Misclassified Count
+esophagitis,normal-z-line,49
+dyed-lifted-polyps,dyed-resection-margins,19
+normal-z-line,esophagitis,12
+dyed-resection-margins,dyed-lifted-polyps,7
+normal-cecum,polyps,7
+polyps,ulcerative-colitis,5
+normal-cecum,ulcerative-colitis,4
+polyps,normal-pylorus,2
+dyed-lifted-polyps,polyps,1
+esophagitis,normal-pylorus,1
+normal-z-line,normal-pylorus,1
+polyps,dyed-lifted-polyps,1
+polyps,esophagitis,1
+polyps,normal-cecum,1
+ulcerative-colitis,normal-cecum,1
+ulcerative-colitis,polyps,1

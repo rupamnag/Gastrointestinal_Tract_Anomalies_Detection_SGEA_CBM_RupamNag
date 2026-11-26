@@ -1,0 +1,5 @@
+Method,Accuracy (%),Macro-F1 (%),Esophagitis Recall (%),Normal Z-line Recall (%),Esoph -> Z-line Errors
+SGEA-EfficientNetB0 (Baseline),88.82,88.86,70.7,83.03,46
+SGEA-EfficientNetB0 (Class-Weighted),89.39,89.47,78.34,79.39,34
+"SGEA-CBM (Proposed, k=0)",89.39,89.5,71.34,80.61,42
+SGEA-CBM (Proposed + TTI k=3),88.9,88.01,100.0,98.79,0

@@ -1,0 +1,27 @@
+{
+  "project": "Explainable GI Tract Anomaly Detection with SGEA-CBM",
+  "institution": "IDEAS - Technology Innovation Hub (TIH) at ISI Kolkata",
+  "intern": "Rupam Nag",
+  "intern_id": "IDEAS-TIH/INTERN/2026/2389",
+  "dataset": "Kvasir-v2 (8 classes, 8,000 images)",
+  "split_counts": {
+    "train": 5600,
+    "val": 1184,
+    "test": 1216
+  },
+  "concepts": [
+    "blue_dye_presence",
+    "mucosal_erythema_redness",
+    "mucosal_edge_irregularity",
+    "polypoid_elevation",
+    "ulceration_or_bleeding",
+    "z_line_junction_anatomy",
+    "normal_mucosa_appearance"
+  ],
+  "concept_supervision_note": "Image-grounded tissue-masked visual cues blended with class-level clinical priors (weak supervision).",
+  "checkpoints": {
+    "baseline": "sgea_efficientnetb0_best.weights.h5",
+    "class_weighted": "sgea_class_weighted_best.weights.h5",
+    "sgea_cbm": "sgea_cbm_joint_best.weights.h5"
+  }
+}

@@ -1,0 +1,7 @@
+Intervened Concepts (k),Last Added Concept,Test Accuracy (%),Test Macro-F1 (%),Esophagitis Recall (%),Esoph -> Z-line Errors
+0,None,89.39,89.5,71.34,42
+1,mucosal_erythema_redness,83.47,82.71,77.07,34
+2,ulceration_or_bleeding,88.98,88.24,99.36,1
+3,normal_mucosa_appearance,88.9,88.01,100.0,0
+4,blue_dye_presence,86.92,85.06,100.0,0
+5,polypoid_elevation,88.98,87.13,100.0,0

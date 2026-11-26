@@ -1,0 +1,8 @@
+Concept,Test MAE
+blue_dye_presence,0.0953
+mucosal_erythema_redness,0.1668
+mucosal_edge_irregularity,0.0803
+polypoid_elevation,0.1226
+ulceration_or_bleeding,0.1015
+z_line_junction_anatomy,0.0416
+normal_mucosa_appearance,0.1209
