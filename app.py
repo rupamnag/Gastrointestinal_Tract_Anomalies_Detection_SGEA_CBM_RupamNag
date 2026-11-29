@@ -966,7 +966,7 @@ with tab_live_vid:
                 st.subheader("Session Summary & Probability Timeline")
                 s1, s2 = st.columns([1, 2])
                 with s1:
-                    counts = video_df["Predicted Class"].value_counts().reset_index()
+                    counts = video_df["predicted_class"].value_counts().reset_index()
                     counts.columns = ["Predicted Class", "Sampled Frames"]
                     st.dataframe(counts, hide_index=True, use_container_width=True)
                 with s2:
