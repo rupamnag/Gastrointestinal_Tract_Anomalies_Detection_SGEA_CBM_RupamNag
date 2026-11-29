@@ -42,7 +42,7 @@ PAPER_TITLE = (
 )
 
 PROJECT_DIR = Path(__file__).resolve().parent
-DEFAULT_WEIGHTS = PROJECT_DIR / "models" / "sgea_cbm" / "sgea_cbm_joint_best.weights.h5"
+DEFAULT_WEIGHTS = PROJECT_DIR / "models" / "sgea_cbm" / "sgea_cbm_joint_best.h5"
 GDRIVE_WEIGHTS_ID = "17C7aLUq7mYxM5L1G2Bzc5sgwxm_Vj22O"
 SAMPLE_IMAGE_DIR = PROJECT_DIR / "test_images"
 SAMPLE_VIDEO_DIRS = [PROJECT_DIR / "sample_videos", PROJECT_DIR / "videos"]
