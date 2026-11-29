@@ -1,6 +1,5 @@
-import os
 import base64
-import gdown
+import os
 import tempfile
 from collections import deque
 from pathlib import Path
@@ -8,6 +7,7 @@ from pathlib import Path
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 
 import cv2
+import gdown
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -203,7 +203,7 @@ def load_sgea_cbm(weights_path_str):
     cbm_backbone = EfficientNetB0(
         weights="imagenet", include_top=False, input_shape=(224, 224, 3)
     )
-    # Match exact Stage 2 trainable state so TF 2.10 HDF5 weight order aligns
+    # Match exact Stage 2 trainable state so TF HDF5 weight order aligns
     cbm_backbone.trainable = True
     for layer in cbm_backbone.layers[:-30]:
         layer.trainable = False
@@ -447,13 +447,9 @@ def resolve_video_input(uploaded_vid, selected_sample_path):
     return None, None, False
 
 
-
-
-
-
-
-
-
+# ==============================================================================
+# STREAMLIT CLOUD MEDIA & DOWNLOAD HELPERS (INLINE BASE64)
+# ==============================================================================
 def show_image(container, rgb_img, caption=""):
     """Renders an RGB frame as an inline base64 JPEG to prevent /media/ 404s on Streamlit Cloud."""
     bgr = cv2.cvtColor(np.asarray(rgb_img, dtype=np.uint8), cv2.COLOR_RGB2BGR)
@@ -473,20 +469,16 @@ def show_image(container, rgb_img, caption=""):
     )
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+def render_direct_download(container, data_bytes, filename, mime_type, label):
+    """Direct browser download link (avoids Streamlit rerun and /media/ 404s)."""
+    b64 = base64.b64encode(data_bytes).decode("ascii")
+    container.markdown(
+        f"<a href='data:{mime_type};base64,{b64}' download='{filename}' "
+        f"style='display:inline-block;padding:0.55rem 1rem;background:#ff4b4b;color:#ffffff;"
+        f"text-decoration:none;border-radius:0.5rem;font-weight:600;text-align:center;width:100%;'>"
+        f"{label}</a>",
+        unsafe_allow_html=True,
+    )
 
 
 # ==============================================================================
@@ -503,17 +495,19 @@ sample_videos = get_sample_videos()
 
 with st.sidebar:
     st.header("Author & Project Info")
-    st.markdown(f"""
+    st.markdown(
+        f"""
         **Developer:** {AUTHOR_NAME}  
         **Intern ID:** `{INTERN_ID}`  
         **Affiliation:** {AFFILIATION}  
-        **Host:** {HOST_INSTITUTION}   
+        **Host:** {HOST_INSTITUTION}  
         **Links:** [LinkedIn]({LINKEDIN_URL}) • [GitHub Repo]({GITHUB_REPO_URL}) • [GitHub Profile]({GITHUB_PROFILE_URL})
-        """)
+        """
+    )
     st.divider()
 
     st.header("Model & XAI Controls")
-    st.success("Checkpoint: `sgea_cbm_joint_best.weights.h5`")
+    st.success(f"Checkpoint: `{DEFAULT_WEIGHTS.name}`")
     use_lfem_ui = st.checkbox("Enable LFEM Entropy Masking", value=True)
     draw_box_ui = st.checkbox("Draw XAI Localization Box & Label", value=True)
     cam_thresh_ui = st.slider("XAI Localization Threshold", 0.30, 0.80, 0.50, 0.05)
@@ -600,7 +594,9 @@ with tab_img:
 
         c1, c2, c3 = st.columns(3)
         show_image(c1, rgb_img, "Original Endoscopy Frame")
-        show_image(c2, res["overlay"], "Superimposed Grad-CAM++ (+LFEM) & Localized Label")
+        show_image(
+            c2, res["overlay"], "Superimposed Grad-CAM++ (+LFEM) & Localized Label"
+        )
         prob_df = pd.DataFrame(
             {"Class": CLASS_NAMES, "Probability (%)": np.round(res["probs"] * 100, 2)}
         ).sort_values("Probability (%)", ascending=False)
@@ -775,13 +771,18 @@ with tab_batch_vid:
                     )
                     k1, k2 = st.columns(2)
                     show_image(k1, sampled_rgb[best_i], "Keyframe")
-                    show_image(k2, exp["overlay"], "Superimposed Grad-CAM++ (+LFEM) & Localized Label")
+                    show_image(
+                        k2,
+                        exp["overlay"],
+                        "Superimposed Grad-CAM++ (+LFEM) & Localized Label",
+                    )
 
-                st.download_button(
+                render_direct_download(
+                    st,
+                    video_df.to_csv(index=False).encode("utf-8"),
+                    f"{vid_stem}_sgea_cbm_batch_log.csv",
+                    "text/csv",
                     "Download Frame-by-Frame CSV",
-                    data=video_df.to_csv(index=False).encode("utf-8"),
-                    file_name=f"{vid_stem}_sgea_cbm_batch_log.csv",
-                    mime="text/csv",
                 )
 
 # ------------------------------------------------------------------------------
@@ -850,6 +851,8 @@ with tab_live_vid:
                     float(l_sample_fps),
                     (width, height),
                 )
+                if not writer.isOpened():
+                    writer = None
 
             progress_bar = st.progress(
                 0.0, text=f"Starting live SGEA-CBM + Dual-XAI stream on `{vid_stem}`..."
@@ -896,7 +899,11 @@ with tab_live_vid:
                     concepts = exp["concepts"]
                     annotated_rgb = exp["overlay"]
 
-                    show_image(live_video_slot,annotated_rgb,f"Live XAI Stream | t = {t_sec:.2f}s | {pred_label} ({conf_pct:.1f}%)",)
+                    show_image(
+                        live_video_slot,
+                        annotated_rgb,
+                        f"Live XAI Stream | t = {t_sec:.2f}s | {pred_label} ({conf_pct:.1f}%)",
+                    )
 
                     with live_metrics.container():
                         k1, k2, k3, k4 = st.columns(4)
@@ -976,22 +983,29 @@ with tab_live_vid:
                     st.line_chart(timeline_df)
 
                 d1, d2 = st.columns(2)
-                d1.download_button(
+                render_direct_download(
+                    d1,
+                    video_df.to_csv(index=False).encode("utf-8"),
+                    f"{vid_stem}_sgea_cbm_live_log.csv",
+                    "text/csv",
                     "Download Frame-by-Frame Predictions CSV",
-                    data=video_df.to_csv(index=False).encode("utf-8"),
-                    file_name=f"{vid_stem}_sgea_cbm_live_log.csv",
-                    mime="text/csv",
                 )
                 if tmp_out_path and Path(tmp_out_path).exists():
                     with open(tmp_out_path, "rb") as vf:
                         mp4_bytes = vf.read()
                     os.unlink(tmp_out_path)
-                    d2.download_button(
-                        "Download Superimposed XAI Video (.mp4)",
-                        data=mp4_bytes,
-                        file_name=f"{vid_stem}_sgea_cbm_xai.mp4",
-                        mime="video/mp4",
-                    )
+                    if mp4_bytes:
+                        render_direct_download(
+                            d2,
+                            mp4_bytes,
+                            f"{vid_stem}_sgea_cbm_xai.mp4",
+                            "video/mp4",
+                            "Download Superimposed XAI Video (.mp4)",
+                        )
+                    else:
+                        d2.warning(
+                            "Video file was empty; try a lower frame count or different clip."
+                        )
 
 # ------------------------------------------------------------------------------
 # TAB 4: ABOUT PROJECT, AUTHOR PROFILE & HELD-OUT BENCHMARKS
@@ -1033,12 +1047,14 @@ with tab_about:
 
     with col_p2:
         st.markdown("### Core Technical Contributions")
-        st.markdown("""
+        st.markdown(
+            """
             1. **Strict Concept Bottleneck with Zero Accuracy Penalty:** Couples `EfficientNetB0` + parameter-free `SGEA` with a strict 7-concept bottleneck ($\\hat{y} = f(g(x))$), outperforming the black-box baseline autonomously (`89.39%` vs. `88.82%` held-out test accuracy).
             2. **Border-Masked Weak Concept Supervision:** Extracts tissue-masked visual cues (`max(R, G, B) > 0.12`) blended with clinical priors across 7 GI concepts (`0.1026` Val MAE; `0.0416` Test MAE on `z_line_junction_anatomy`).
             3. **Clinician-Editable Test-Time Intervention (TTI):** Eliminates `esophagitis -> normal-z-line` held-out test errors (`46 -> 0`) at `k = 3`, reaching **`100.00%` esophagitis recall** and **`98.79%` normal-z-line recall** without retraining.
             4. **Dual-Level Explainability:** Unites ante-hoc clinical concept scores with post-hoc `Grad-CAM++` + adaptive Shannon-entropy `LFEM` overlays.
-            """)
+            """
+        )
 
     st.markdown("### Held-Out Test Benchmarks (Kvasir-v2, N = 1,216)")
     bench_df = pd.DataFrame(
