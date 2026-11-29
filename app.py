@@ -1,4 +1,5 @@
 import os
+import base64
 import gdown
 import tempfile
 from collections import deque
@@ -446,6 +447,48 @@ def resolve_video_input(uploaded_vid, selected_sample_path):
     return None, None, False
 
 
+
+
+
+
+
+
+
+def show_image(container, rgb_img, caption=""):
+    """Renders an RGB frame as an inline base64 JPEG to prevent /media/ 404s on Streamlit Cloud."""
+    bgr = cv2.cvtColor(np.asarray(rgb_img, dtype=np.uint8), cv2.COLOR_RGB2BGR)
+    ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+    if not ok:
+        container.error("Failed to encode image frame.")
+        return
+    b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+    cap_html = (
+        f"<div style='text-align:center;font-size:0.85rem;color:#64748b;margin-top:4px;'>{caption}</div>"
+        if caption
+        else ""
+    )
+    container.markdown(
+        f"<img src='data:image/jpeg;base64,{b64}' style='width:100%;border-radius:6px;'/>{cap_html}",
+        unsafe_allow_html=True,
+    )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # ==============================================================================
 # STREAMLIT UI
 # ==============================================================================
@@ -556,12 +599,8 @@ with tab_img:
         )
 
         c1, c2, c3 = st.columns(3)
-        c1.image(rgb_img, caption="Original Endoscopy Frame", use_container_width=True)
-        c2.image(
-            res["overlay"],
-            caption="Superimposed Grad-CAM++ (+LFEM) & Localized Label",
-            use_container_width=True,
-        )
+        show_image(c1, rgb_img, "Original Endoscopy Frame")
+        show_image(c2, res["overlay"], "Superimposed Grad-CAM++ (+LFEM) & Localized Label")
         prob_df = pd.DataFrame(
             {"Class": CLASS_NAMES, "Probability (%)": np.round(res["probs"] * 100, 2)}
         ).sort_values("Probability (%)", ascending=False)
@@ -735,16 +774,8 @@ with tab_batch_vid:
                         probs_override=probs_smooth[best_i],
                     )
                     k1, k2 = st.columns(2)
-                    k1.image(
-                        sampled_rgb[best_i],
-                        caption="Keyframe",
-                        use_container_width=True,
-                    )
-                    k2.image(
-                        exp["overlay"],
-                        caption="Superimposed Grad-CAM++ (+LFEM) & Localized Label",
-                        use_container_width=True,
-                    )
+                    show_image(k1, sampled_rgb[best_i], "Keyframe")
+                    show_image(k2, exp["overlay"], "Superimposed Grad-CAM++ (+LFEM) & Localized Label")
 
                 st.download_button(
                     "Download Frame-by-Frame CSV",
@@ -865,11 +896,7 @@ with tab_live_vid:
                     concepts = exp["concepts"]
                     annotated_rgb = exp["overlay"]
 
-                    live_video_slot.image(
-                        annotated_rgb,
-                        caption=f"Live XAI Stream | t = {t_sec:.2f}s | {pred_label} ({conf_pct:.1f}%)",
-                        use_container_width=True,
-                    )
+                    show_image(live_video_slot,annotated_rgb,f"Live XAI Stream | t = {t_sec:.2f}s | {pred_label} ({conf_pct:.1f}%)",)
 
                     with live_metrics.container():
                         k1, k2, k3, k4 = st.columns(4)
